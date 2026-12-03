@@ -217,9 +217,10 @@ footer{text-align:center;color:#54758e;font-size:13px;padding:20px}
 
 <script>
 const $=id=>document.getElementById(id);
+const WAVES_PER_LEVEL=3;
 let score=0,level=1,time=45,health=100;
-let active=false,paused=false,interval=null,spawnInterval=null;
-let jammers=[],revealed=false;
+let active=false,paused=false,interval=null,spawnTimeout=null;
+let jammers=[],revealed=false,wavesCleared=0,pendingSpawn=false;
 let best=Number(localStorage.getItem('jammerBest')||0);
 $('best').textContent=best;
 
@@ -227,69 +228,91 @@ function update(){
  $('score').textContent=score;
  $('level').textContent=level;
  $('time').textContent=time;
- $('health').style.width=health+'%';
- $('healthText').textContent=health+'%';
+ $('health').style.width=Math.max(0,Math.min(100,health))+'%';
+ $('healthText').textContent=Math.round(health)+'%';
  $('best').textContent=best;
 }
 
 function hideNodes(){
- for(let i=0;i<4;i++) $('node'+i).classList.add('hidden');
+ for(let i=0;i<4;i++){
+  const node=$('node'+i);
+  node.classList.add('hidden');
+  node.style.filter='';
+  node.style.opacity='1';
+ }
 }
 function spawn(){
  if(!active||paused)return;
+ pendingSpawn=false;
  const count=Math.min(2+Math.floor(level/2),4);
  jammers=[];
+ revealed=false;
  hideNodes();
  const available=[0,1,2,3].sort(()=>Math.random()-.5);
  for(let i=0;i<count;i++){
   const n=available[i];
   jammers.push(n);
-  const node=$('node'+n);
-  node.classList.remove('hidden');
-  node.style.display='grid';
-  node.style.opacity='1';
-  node.disabled=false;
+  $('node'+n).disabled=false;
  }
- revealed=false;
  $('message').textContent='Interference detected! Scan the radar.';
  $('status').textContent='● THREAT DETECTED';
 }
+function scheduleSpawn(){
+ if(!active||paused||!pendingSpawn)return;
+ clearTimeout(spawnTimeout);
+ spawnTimeout=setTimeout(()=>{
+  spawnTimeout=null;
+  if(active&&!paused)spawn();
+ },1200);
+}
 
 function scan(){
- if(!active||paused)return;
+ if(!active||paused||jammers.length===0)return;
  revealed=true;
  jammers.forEach(n=>{
-  $('node'+n).style.opacity='1';
-  $('node'+n).style.filter='drop-shadow(0 0 14px #ff3864)';
+  const node=$('node'+n);
+  node.classList.remove('hidden');
+  node.style.opacity='1';
+  node.style.filter='drop-shadow(0 0 14px #ff3864)';
  });
- $('message').textContent='Radar scan complete! Click all red jammer nodes!';
+ $('status').textContent='● JAMMERS LOCATED';
+ $('message').textContent='Radar scan complete! '+jammers.length+' jammer'+(jammers.length===1?'':'s')+' revealed. Click each ⚡ to disable it.';
 }
 
 function hit(n){
- if(!active||paused||!jammers.includes(n))return;
+ if(!active||paused||!revealed||!jammers.includes(n))return;
  jammers=jammers.filter(x=>x!==n);
  $('node'+n).classList.add('hidden');
  score+=100;
  health=Math.min(100,health+3);
- $('message').textContent='Jammer neutralized! +100 points';
- update();
  if(jammers.length===0){
   score+=50*level;
   health=Math.min(100,health+8);
-  $('message').textContent='Channel secured! Bonus points awarded.';
+  wavesCleared++;
+  update();
+  if(wavesCleared>=WAVES_PER_LEVEL){
+   $('message').textContent='Level secured! Bonus points awarded.';
+   finish(true);
+   return;
+  }
+  $('message').textContent='Channel secured! Wave '+wavesCleared+' of '+WAVES_PER_LEVEL+' complete. Bonus points awarded.';
   $('status').textContent='● CHANNEL SECURE';
-  clearInterval(spawnInterval);
-  setTimeout(()=>{
-   if(active&&!paused)spawn();
-  },1200);
+  pendingSpawn=true;
+  scheduleSpawn();
+  return;
  }
+ $('message').textContent='Jammer neutralized! +100 points. '+jammers.length+' remaining.';
+ update();
 }
 
 function finish(won){
- active=false;paused=false;
- clearInterval(interval);clearInterval(spawnInterval);
+ active=false;paused=false;pendingSpawn=false;revealed=false;
+ clearInterval(interval);interval=null;
+ clearTimeout(spawnTimeout);spawnTimeout=null;
  hideNodes();
  $('pause').disabled=true;
+ $('pause').textContent='PAUSE';
+ $('scan').disabled=true;
  if(score>best){
   best=score;
   localStorage.setItem('jammerBest',best);
@@ -304,38 +327,46 @@ function finish(won){
  update();
 }
 
+function startClock(){
+ clearInterval(interval);
+ interval=setInterval(()=>{
+  if(!active||paused)return;
+  time=Math.max(0,time-1);
+  health=Math.max(0,health-0.45);
+  update();
+  if(time<=0||health<=0)finish(false);
+ },1000);
+}
 function start(){
- clearInterval(interval);clearInterval(spawnInterval);
- score=0;level=1;time=45;health=100;
- active=true;paused=false;
+ clearInterval(interval);clearTimeout(spawnTimeout);
+ interval=null;spawnTimeout=null;
+ score=0;level=1;time=45;health=100;wavesCleared=0;
+ active=true;paused=false;pendingSpawn=false;
  $('intro').classList.add('hidden');
  $('result').classList.add('hidden');
  $('pause').disabled=false;
  $('pause').textContent='PAUSE';
+ $('scan').disabled=false;
  $('status').textContent='● ACTIVE DEFENSE';
  update();
  spawn();
- interval=setInterval(()=>{
-  if(!active||paused)return;
-  time--;
-  health=Math.max(0,health-0.45);
-  if(time<=0||health<=0){
-   finish(false);
-  }
-  update();
- },1000);
+ startClock();
 }
 
 function nextLevel(){
  level++;
  time=45;
  health=Math.min(100,health+12);
+ wavesCleared=0;
+ active=true;paused=false;pendingSpawn=false;
  $('result').classList.add('hidden');
- active=true;paused=false;
  $('pause').disabled=false;
+ $('pause').textContent='PAUSE';
+ $('scan').disabled=false;
  $('status').textContent='● ACTIVE DEFENSE';
  update();
  spawn();
+ startClock();
 }
 
 $('start').addEventListener('click',start);
@@ -346,12 +377,20 @@ $('pause').addEventListener('click',()=>{
  if(!active)return;
  paused=!paused;
  $('pause').textContent=paused?'RESUME':'PAUSE';
- $('status').textContent=paused?'● PAUSED':'● ACTIVE DEFENSE';
- $('message').textContent=paused?'Mission paused.':'Mission resumed.';
+ $('scan').disabled=paused;
+ $('status').textContent=paused?'● PAUSED':(revealed?'● JAMMERS LOCATED':(jammers.length?'● THREAT DETECTED':'● CHANNEL SECURE'));
+ if(paused){
+  if(spawnTimeout){clearTimeout(spawnTimeout);spawnTimeout=null;}
+  $('message').textContent='Mission paused.';
+ }else if(pendingSpawn){
+  $('message').textContent='Mission resumed. Preparing next wave...';
+  scheduleSpawn();
+ }else{
+  $('message').textContent=revealed?'Mission resumed. Click the revealed jammer icons.':'Mission resumed. Scan the radar to reveal jammers.';
+ }
 });
-for(let i=0;i<4;i++){
- $('node'+i).addEventListener('click',()=>hit(i));
-}
+for(let i=0;i<4;i++)$('node'+i).addEventListener('click',()=>hit(i));
+$('scan').disabled=true;
 update();
 </script>
 </body>
