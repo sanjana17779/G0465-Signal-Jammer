@@ -35,7 +35,7 @@ header{
 .logo span{color:white}
 .tag{color:#91b8d0;font-size:13px;letter-spacing:2px}
 main{position:relative;z-index:1;max-width:1100px;margin:25px auto;padding:0 18px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .stat{
  background:linear-gradient(145deg,#102746dd,#081426dd);
  border:1px solid #00eaff45;border-radius:12px;padding:13px;text-align:center;
@@ -43,6 +43,7 @@ main{position:relative;z-index:1;max-width:1100px;margin:25px auto;padding:0 18p
 }
 .stat small{display:block;color:#8bb3ce;font-size:12px;letter-spacing:2px}
 .stat strong{display:block;font-family:Orbitron,sans-serif;font-size:clamp(17px,3vw,24px);margin-top:6px;color:var(--cyan)}
+#combo{color:var(--green);text-shadow:0 0 12px #00ff9d66}
 .game{
  margin-top:18px;border:1px solid #00eaff55;border-radius:18px;padding:20px;
  background:linear-gradient(145deg,#0b1c32ed,#07101fee);
@@ -137,6 +138,9 @@ h1{font-family:Orbitron,sans-serif;font-size:clamp(18px,3vw,25px);margin:0;color
 .modal p{color:#b5cede;font-size:17px;line-height:1.5}
 .hidden{display:none!important}
 footer{text-align:center;color:#54758e;font-size:13px;padding:20px}
+@media(max-width:700px){
+ .stats{grid-template-columns:repeat(3,1fr)}
+}
 @media(max-width:550px){
  .stats{grid-template-columns:repeat(2,1fr)}
  .game{padding:12px}
@@ -156,6 +160,7 @@ footer{text-align:center;color:#54758e;font-size:13px;padding:20px}
   <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
   <div class="stat"><small>LEVEL</small><strong id="level">1</strong></div>
   <div class="stat"><small>TIME</small><strong id="time">45</strong></div>
+  <div class="stat"><small>COMBO</small><strong id="combo" aria-live="polite">x0</strong></div>
   <div class="stat"><small>BEST SCORE</small><strong id="best">0</strong></div>
  </section>
 
@@ -208,7 +213,8 @@ footer{text-align:center;color:#54758e;font-size:13px;padding:20px}
    1. Press START MISSION to begin.<br>
    2. Press SCAN RADAR to reveal enemy jammer locations.<br>
    3. Click the ⚡ jammer icons to disable them.<br>
-   4. Protect your signal integrity and complete each level.<br>
+   4. Chain jammer takedowns for combo multipliers up to x5; a missed jammer or signal damage resets your combo.<br>
+   5. Protect your signal integrity and complete each level.<br>
    <b>MISSION OBJECTIVE:</b> Keep the communication channel alive!
   </div>
  </section>
@@ -219,7 +225,8 @@ footer{text-align:center;color:#54758e;font-size:13px;padding:20px}
 const $=id=>document.getElementById(id);
 const WAVES_PER_LEVEL=3;
 const MAX_JAMMERS=12;
-let score=0,level=1,time=45,health=100;
+const MAX_COMBO_MULTIPLIER=5;
+let score=0,level=1,time=45,health=100,combo=0;
 let active=false,paused=false,interval=null,spawnTimeout=null;
 let jammers=[],revealed=false,wavesCleared=0,pendingSpawn=false;
 let best=Number(localStorage.getItem('jammerBest')||0);
@@ -231,9 +238,15 @@ function update(){
  $('score').textContent=score;
  $('level').textContent=level;
  $('time').textContent=time;
+ $('combo').textContent='x'+Math.min(combo,MAX_COMBO_MULTIPLIER);
  $('health').style.width=Math.max(0,Math.min(100,health))+'%';
  $('healthText').textContent=Math.round(health)+'%';
  $('best').textContent=best;
+}
+
+function resetCombo(){
+ combo=0;
+ $('combo').textContent='x0';
 }
 
 function getAudioContext(){
@@ -355,7 +368,10 @@ function hit(n){
  if(!active||paused||!revealed||!jammers.includes(n))return;
  jammers=jammers.filter(x=>x!==n);
  $('node'+n).classList.add('hidden');
- score+=100;
+ combo++;
+ const multiplier=Math.min(combo,MAX_COMBO_MULTIPLIER);
+ const points=100*multiplier;
+ score+=points;
  health=Math.min(100,health+3);
  playSound('jammer');
  if(jammers.length===0){
@@ -368,13 +384,13 @@ function hit(n){
    finish(true);
    return;
   }
-  $('message').textContent='Channel secured! Wave '+wavesCleared+' of '+WAVES_PER_LEVEL+' complete. Bonus points awarded.';
+  $('message').textContent='Channel secured! Wave '+wavesCleared+' of '+WAVES_PER_LEVEL+' complete. +'+points+' points (x'+multiplier+' combo) and wave bonus awarded.';
   $('status').textContent='● CHANNEL SECURE';
   pendingSpawn=true;
   scheduleSpawn();
   return;
  }
- $('message').textContent='Jammer neutralized! +100 points. '+jammers.length+' remaining.';
+ $('message').textContent='Jammer neutralized! +'+points+' points (x'+multiplier+' combo). '+jammers.length+' remaining.';
  update();
 }
 
@@ -407,7 +423,9 @@ function startClock(){
   if(!active||paused)return;
   time=Math.max(0,time-1);
   // Signal integrity drains faster at each level to increase interference difficulty.
+  const previousHealth=health;
   health=Math.max(0,health-(0.45+(level-1)*0.15));
+  if(health<previousHealth)resetCombo();
   update();
   if(time<=0||health<=0)finish(false);
  },1000);
@@ -417,7 +435,7 @@ function start(){
  interval=null;spawnTimeout=null;
  // Initialize/resume audio during this user gesture so later timer-triggered sounds can play.
  if(soundEnabled)getAudioContext();
- score=0;level=1;time=45;health=100;wavesCleared=0;
+ score=0;level=1;time=45;health=100;combo=0;wavesCleared=0;
  active=true;paused=false;pendingSpawn=false;
  $('intro').classList.add('hidden');
  $('result').classList.add('hidden');
