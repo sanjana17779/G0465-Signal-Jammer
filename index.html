@@ -218,6 +218,7 @@ footer{text-align:center;color:#54758e;font-size:13px;padding:20px}
 <script>
 const $=id=>document.getElementById(id);
 const WAVES_PER_LEVEL=3;
+const MAX_JAMMERS=12;
 let score=0,level=1,time=45,health=100;
 let active=false,paused=false,interval=null,spawnTimeout=null;
 let jammers=[],revealed=false,wavesCleared=0,pendingSpawn=false;
@@ -233,26 +234,43 @@ function update(){
  $('best').textContent=best;
 }
 
+function ensureNode(index){
+ let node=$('node'+index);
+ if(node)return node;
+ node=document.createElement('button');
+ node.className='node hidden';
+ node.id='node'+index;
+ node.type='button';
+ node.setAttribute('aria-label','Disable jammer');
+ node.textContent='⚡';
+ const angle=(index-4)*2*Math.PI/(MAX_JAMMERS-4)-Math.PI/2;
+ node.style.left=(50+40*Math.cos(angle))+'%';
+ node.style.top=(50+40*Math.sin(angle))+'%';
+ node.style.transform='translate(-50%, -50%)';
+ node.addEventListener('click',()=>hit(index));
+ $('arena').appendChild(node);
+ return node;
+}
 function hideNodes(){
- for(let i=0;i<4;i++){
-  const node=$('node'+i);
+ document.querySelectorAll('.node').forEach(node=>{
   node.classList.add('hidden');
   node.style.filter='';
   node.style.opacity='1';
- }
+ });
 }
 function spawn(){
  if(!active||paused)return;
  pendingSpawn=false;
- const count=Math.min(2+Math.floor(level/2),4);
+ // Each new level adds one target per wave, up to the available set of positions.
+ const count=Math.min(2+level-1,MAX_JAMMERS);
  jammers=[];
  revealed=false;
  hideNodes();
- const available=[0,1,2,3].sort(()=>Math.random()-.5);
+ const available=Array.from({length:MAX_JAMMERS},(_,i)=>i).sort(()=>Math.random()-.5);
  for(let i=0;i<count;i++){
   const n=available[i];
   jammers.push(n);
-  $('node'+n).disabled=false;
+  ensureNode(n).disabled=false;
  }
  $('message').textContent='Interference detected! Scan the radar.';
  $('status').textContent='● THREAT DETECTED';
@@ -260,17 +278,19 @@ function spawn(){
 function scheduleSpawn(){
  if(!active||paused||!pendingSpawn)return;
  clearTimeout(spawnTimeout);
+ // The interference accelerates as levels advance, shortening the gap between waves.
+ const delay=Math.max(350,1200-(level-1)*100);
  spawnTimeout=setTimeout(()=>{
   spawnTimeout=null;
   if(active&&!paused)spawn();
- },1200);
+ },delay);
 }
 
 function scan(){
  if(!active||paused||jammers.length===0)return;
  revealed=true;
  jammers.forEach(n=>{
-  const node=$('node'+n);
+  const node=ensureNode(n);
   node.classList.remove('hidden');
   node.style.opacity='1';
   node.style.filter='drop-shadow(0 0 14px #ff3864)';
@@ -291,7 +311,7 @@ function hit(n){
   wavesCleared++;
   update();
   if(wavesCleared>=WAVES_PER_LEVEL){
-   $('message').textContent='Level secured! Bonus points awarded.';
+   $('message').textContent='LEVEL '+level+' COMPLETE! All jammer waves cleared.';
    finish(true);
    return;
   }
@@ -305,7 +325,7 @@ function hit(n){
  update();
 }
 
-function finish(won){
+function finish(levelComplete){
  active=false;paused=false;pendingSpawn=false;revealed=false;
  clearInterval(interval);interval=null;
  clearTimeout(spawnTimeout);spawnTimeout=null;
@@ -317,13 +337,13 @@ function finish(won){
   best=score;
   localStorage.setItem('jammerBest',best);
  }
- $('resultTitle').textContent=won?'MISSION COMPLETE':'SIGNAL LOST';
- $('resultText').textContent=won?
-  'Excellent defense! You protected the communication channel. Score: '+score:
+ $('resultTitle').textContent=levelComplete?'LEVEL '+level+' COMPLETE':'SIGNAL LOST';
+ $('resultText').textContent=levelComplete?
+  'Excellent defense! You cleared all '+WAVES_PER_LEVEL+' waves for Level '+level+'. Continue to face more jammer targets and faster interference. Score: '+score:
   'The enemy interference destroyed your signal. Final score: '+score;
- $('next').classList.toggle('hidden',!won);
+ $('next').classList.toggle('hidden',!levelComplete);
  $('result').classList.remove('hidden');
- $('status').textContent=won?'● MISSION SUCCESS':'● SYSTEM FAILURE';
+ $('status').textContent=levelComplete?'● LEVEL COMPLETE':'● SYSTEM FAILURE';
  update();
 }
 
@@ -332,7 +352,8 @@ function startClock(){
  interval=setInterval(()=>{
   if(!active||paused)return;
   time=Math.max(0,time-1);
-  health=Math.max(0,health-0.45);
+  // Signal integrity drains faster at each level to increase interference difficulty.
+  health=Math.max(0,health-(0.45+(level-1)*0.15));
   update();
   if(time<=0||health<=0)finish(false);
  },1000);
@@ -354,6 +375,7 @@ function start(){
 }
 
 function nextLevel(){
+ if(active)return;
  level++;
  time=45;
  health=Math.min(100,health+12);
@@ -364,6 +386,7 @@ function nextLevel(){
  $('pause').textContent='PAUSE';
  $('scan').disabled=false;
  $('status').textContent='● ACTIVE DEFENSE';
+ $('message').textContent='Level '+level+' started. Expect more jammer targets and faster interference.';
  update();
  spawn();
  startClock();
