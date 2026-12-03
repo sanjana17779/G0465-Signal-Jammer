@@ -187,7 +187,7 @@ footer{text-align:center;color:#54758e;font-size:13px;padding:20px}
     <div class="modal">
      <h2 id="resultTitle">MISSION COMPLETE</h2>
      <p id="resultText"></p>
-     <button class="btn primary" id="next">NEXT LEVEL</button>
+     <button class="btn primary" id="next">CONTINUE</button>
      <button class="btn" id="restart">RESTART</button>
     </div>
    </div>
@@ -201,6 +201,7 @@ footer{text-align:center;color:#54758e;font-size:13px;padding:20px}
   <div class="controls">
    <button class="btn primary" id="scan">SCAN RADAR</button>
    <button class="btn" id="pause" disabled>PAUSE</button>
+   <button class="btn" id="soundToggle" type="button" aria-pressed="true">SOUND: ON</button>
   </div>
   <div class="instructions">
    <b>MISSION INSTRUCTIONS</b><br>
@@ -222,6 +223,8 @@ let score=0,level=1,time=45,health=100;
 let active=false,paused=false,interval=null,spawnTimeout=null;
 let jammers=[],revealed=false,wavesCleared=0,pendingSpawn=false;
 let best=Number(localStorage.getItem('jammerBest')||0);
+let soundEnabled=localStorage.getItem('jammerSound')!=='off';
+let audioContext=null;
 $('best').textContent=best;
 
 function update(){
@@ -231,6 +234,56 @@ function update(){
  $('health').style.width=Math.max(0,Math.min(100,health))+'%';
  $('healthText').textContent=Math.round(health)+'%';
  $('best').textContent=best;
+}
+
+function getAudioContext(){
+ if(!soundEnabled)return null;
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextClass)return null;
+ if(!audioContext)audioContext=new AudioContextClass();
+ if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
+ return audioContext;
+}
+
+function playTone(context,frequency,endFrequency,duration,type,volume,delay=0){
+ const start=context.currentTime+delay;
+ const oscillator=context.createOscillator();
+ const gain=context.createGain();
+ oscillator.type=type;
+ oscillator.frequency.setValueAtTime(frequency,start);
+ if(endFrequency!==frequency)oscillator.frequency.exponentialRampToValueAtTime(endFrequency,start+duration);
+ gain.gain.setValueAtTime(0.0001,start);
+ gain.gain.exponentialRampToValueAtTime(volume,start+0.015);
+ gain.gain.exponentialRampToValueAtTime(0.0001,start+duration);
+ oscillator.connect(gain);
+ gain.connect(context.destination);
+ oscillator.start(start);
+ oscillator.stop(start+duration+0.02);
+}
+
+function playSound(kind){
+ if(!soundEnabled)return;
+ const context=getAudioContext();
+ if(!context)return;
+ if(kind==='jammer'){
+  playTone(context,880,330,0.12,'triangle',0.11);
+  playTone(context,1320,660,0.09,'sine',0.055,0.035);
+ }else if(kind==='success'){
+  playTone(context,523.25,523.25,0.22,'sine',0.1);
+  playTone(context,659.25,659.25,0.22,'sine',0.1,0.12);
+  playTone(context,783.99,783.99,0.32,'triangle',0.12,0.24);
+  playTone(context,1046.5,1046.5,0.42,'sine',0.09,0.38);
+ }else if(kind==='failure'){
+  playTone(context,440,220,0.38,'sawtooth',0.09);
+  playTone(context,330,110,0.58,'triangle',0.12,0.24);
+ }
+}
+
+function updateSoundToggle(){
+ const toggle=$('soundToggle');
+ toggle.textContent='SOUND: '+(soundEnabled?'ON':'OFF');
+ toggle.setAttribute('aria-pressed',String(soundEnabled));
+ toggle.setAttribute('aria-label','Sound '+(soundEnabled?'on':'off'));
 }
 
 function ensureNode(index){
@@ -304,6 +357,7 @@ function hit(n){
  $('node'+n).classList.add('hidden');
  score+=100;
  health=Math.min(100,health+3);
+ playSound('jammer');
  if(jammers.length===0){
   score+=50*level;
   health=Math.min(100,health+8);
@@ -336,13 +390,14 @@ function finish(levelComplete){
   best=score;
   localStorage.setItem('jammerBest',best);
  }
- $('resultTitle').textContent=levelComplete?'LEVEL COMPLETE!':'SIGNAL LOST';
+ $('resultTitle').textContent=levelComplete?'LEVEL '+level+' COMPLETE':'SIGNAL LOST';
  $('resultText').textContent=levelComplete?
-  'Level '+level+' cleared! You completed all '+WAVES_PER_LEVEL+' jammer waves. The next level brings more targets, shorter gaps between waves, and faster signal drain. Score: '+score:
+  'Excellent defense! You cleared all '+WAVES_PER_LEVEL+' waves for Level '+level+'. Continue to face more jammer targets and faster interference. Score: '+score:
   'The enemy interference destroyed your signal. Final score: '+score;
  $('next').classList.toggle('hidden',!levelComplete);
  $('result').classList.remove('hidden');
  $('status').textContent=levelComplete?'● LEVEL COMPLETE':'● SYSTEM FAILURE';
+ playSound(levelComplete?'success':'failure');
  update();
 }
 
@@ -395,6 +450,13 @@ $('start').addEventListener('click',start);
 $('restart').addEventListener('click',start);
 $('next').addEventListener('click',nextLevel);
 $('scan').addEventListener('click',scan);
+$('soundToggle').addEventListener('click',()=>{
+ soundEnabled=!soundEnabled;
+ localStorage.setItem('jammerSound',soundEnabled?'on':'off');
+ updateSoundToggle();
+ if(soundEnabled)getAudioContext();
+ else if(audioContext&&audioContext.state==='running')audioContext.suspend().catch(()=>{});
+});
 $('pause').addEventListener('click',()=>{
  if(!active)return;
  paused=!paused;
@@ -413,6 +475,7 @@ $('pause').addEventListener('click',()=>{
 });
 for(let i=0;i<4;i++)$('node'+i).addEventListener('click',()=>hit(i));
 $('scan').disabled=true;
+updateSoundToggle();
 update();
 </script>
 </body>
