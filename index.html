@@ -1,0 +1,358 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGNAL JAMMER | G0465</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+:root {
+  --cyan:#00f5ff;
+  --blue:#147bff;
+  --green:#00ff9d;
+  --red:#ff3864;
+  --bg:#050b18;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;color:#e8faff;
+ background:radial-gradient(ellipse at 50% 40%,#10284a 0%,#071326 48%,#030711 100%);
+ font-family:'Rajdhani',sans-serif;overflow-x:hidden;
+}
+body:before{
+ content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;
+ background-image:linear-gradient(#00eaff22 1px,transparent 1px),linear-gradient(90deg,#00eaff22 1px,transparent 1px);
+ background-size:35px 35px;perspective:500px;
+}
+button{font-family:inherit;cursor:pointer}
+header{
+ position:relative;z-index:2;display:flex;justify-content:space-between;
+ align-items:center;padding:18px 5%;border-bottom:1px solid #00eaff35;
+ background:#071326c9;gap:12px;flex-wrap:wrap;
+}
+.logo{font-family:Orbitron,sans-serif;font-size:clamp(17px,3vw,25px);font-weight:800;letter-spacing:2px;color:var(--cyan);text-shadow:0 0 18px #00eaff88}
+.logo span{color:white}
+.tag{color:#91b8d0;font-size:13px;letter-spacing:2px}
+main{position:relative;z-index:1;max-width:1100px;margin:25px auto;padding:0 18px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{
+ background:linear-gradient(145deg,#102746dd,#081426dd);
+ border:1px solid #00eaff45;border-radius:12px;padding:13px;text-align:center;
+ box-shadow:inset 0 0 20px #00eaff08,0 7px 22px #0005;
+}
+.stat small{display:block;color:#8bb3ce;font-size:12px;letter-spacing:2px}
+.stat strong{display:block;font-family:Orbitron,sans-serif;font-size:clamp(17px,3vw,24px);margin-top:6px;color:var(--cyan)}
+.game{
+ margin-top:18px;border:1px solid #00eaff55;border-radius:18px;padding:20px;
+ background:linear-gradient(145deg,#0b1c32ed,#07101fee);
+ box-shadow:0 0 45px #007dff17,inset 0 0 35px #00eaff08;
+}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-family:Orbitron,sans-serif;font-size:clamp(18px,3vw,25px);margin:0;color:white}
+.subtitle{color:#91b7ce;margin:7px 0 18px;font-size:16px}
+.badge{color:var(--green);font-size:12px;letter-spacing:2px}
+.arena{
+ position:relative;min-height:330px;overflow:hidden;border-radius:14px;
+ border:1px solid #00eaff50;
+ background:radial-gradient(ellipse at center,#12365a 0%,#08192e 50%,#040b18 100%);
+ display:flex;align-items:center;justify-content:center;
+ perspective:800px;
+}
+.arena:before{
+ content:"";position:absolute;inset:0;opacity:.4;
+ background-image:linear-gradient(#00eaff16 1px,transparent 1px),linear-gradient(90deg,#00eaff16 1px,transparent 1px);
+ background-size:30px 30px;
+}
+.arena:after{
+ content:"";position:absolute;width:390px;height:390px;border-radius:50%;
+ border:1px solid #00eaff25;box-shadow:0 0 50px #00d9ff12;
+}
+.radar{
+ position:absolute;width:230px;height:230px;border-radius:50%;
+ border:2px solid #00eaff77;
+ background:repeating-radial-gradient(circle,transparent 0 36px,#00eaff28 37px 38px);
+ box-shadow:0 0 25px #00eaff20;
+}
+.radar:before{
+ content:"";position:absolute;inset:0;border-radius:50%;
+ background:conic-gradient(from 0deg,transparent 0 75%,#00eaff55 100%);
+ animation:spin 4s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.center{
+ position:relative;z-index:2;width:85px;height:85px;border-radius:50%;
+ display:grid;place-items:center;font-size:35px;
+ background:radial-gradient(circle,#1d8eb4,#092a49);
+ border:2px solid var(--cyan);box-shadow:0 0 35px #00eaff99;
+}
+.node{
+ position:absolute;z-index:3;width:57px;height:57px;border-radius:14px;
+ border:1px solid #ff527b;background:linear-gradient(145deg,#71213e,#240e27);
+ color:#fff;font-size:25px;box-shadow:0 0 22px #ff386466;
+ display:grid;place-items:center;transition:.2s;
+ animation:pulse 1.5s infinite alternate;
+}
+.node:hover{transform:scale(1.15);background:#a72a50}
+.node:active{transform:scale(.9)}
+@keyframes pulse{to{box-shadow:0 0 30px #ff3864aa}}
+#node0{top:13%;left:15%}
+#node1{top:17%;right:15%}
+#node2{bottom:13%;left:17%}
+#node3{bottom:12%;right:17%}
+.signal{
+ position:absolute;z-index:2;width:80%;height:2px;
+ background:linear-gradient(90deg,transparent,var(--cyan),white,var(--cyan),transparent);
+ box-shadow:0 0 15px var(--cyan);transform:rotate(-25deg);
+}
+.signal.second{transform:rotate(25deg);opacity:.5}
+#message{
+ text-align:center;min-height:28px;color:var(--green);font-size:18px;
+ font-weight:700;margin:16px 0 8px;
+}
+.integrity{margin-top:15px}
+.bar-label{display:flex;justify-content:space-between;color:#9bbdd3;font-size:14px}
+.bar{height:12px;background:#182c40;border-radius:20px;overflow:hidden;margin-top:7px}
+#health{height:100%;width:100%;background:linear-gradient(90deg,#00ff9d,#00eaff);transition:width .3s}
+.controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+.btn{
+ padding:12px 25px;border-radius:8px;border:1px solid var(--cyan);
+ background:#06364a;color:var(--cyan);font-weight:700;font-size:16px;
+ letter-spacing:1px;transition:.2s;
+}
+.btn:hover{background:var(--cyan);color:#04111d;box-shadow:0 0 22px #00eaff77}
+.btn.primary{background:var(--cyan);color:#04111d}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.instructions{
+ margin-top:18px;padding:15px;border-radius:10px;background:#081a2c;
+ border:1px solid #00eaff26;color:#a7c8dc;font-size:15px;line-height:1.6;
+}
+.instructions b{color:var(--cyan)}
+.overlay{
+ position:absolute;z-index:5;inset:0;background:#030a14eF;
+ display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;
+}
+.modal{max-width:420px}
+.modal h2{font-family:Orbitron,sans-serif;color:var(--cyan);font-size:24px}
+.modal p{color:#b5cede;font-size:17px;line-height:1.5}
+.hidden{display:none!important}
+footer{text-align:center;color:#54758e;font-size:13px;padding:20px}
+@media(max-width:550px){
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .game{padding:12px}
+ .arena{min-height:300px}
+ .radar{width:180px;height:180px}
+ .node{width:48px;height:48px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">SIGNAL <span>JAMMER</span></div>
+ <div class="tag">CYBER DEFENSE SYSTEM // G0465</div>
+</header>
+<main>
+ <section class="stats">
+  <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
+  <div class="stat"><small>LEVEL</small><strong id="level">1</strong></div>
+  <div class="stat"><small>TIME</small><strong id="time">45</strong></div>
+  <div class="stat"><small>BEST SCORE</small><strong id="best">0</strong></div>
+ </section>
+
+ <section class="game">
+  <div class="topline">
+   <h1>COMMUNICATION DEFENSE</h1>
+   <span class="badge" id="status">● SYSTEM READY</span>
+  </div>
+  <p class="subtitle">Protect the transmission channel. Eliminate every jammer!</p>
+
+  <div class="arena" id="arena">
+   <div class="radar"></div>
+   <div class="signal"></div>
+   <div class="signal second"></div>
+   <div class="center">📡</div>
+   <button class="node hidden" id="node0" aria-label="Disable jammer">⚡</button>
+   <button class="node hidden" id="node1" aria-label="Disable jammer">⚡</button>
+   <button class="node hidden" id="node2" aria-label="Disable jammer">⚡</button>
+   <button class="node hidden" id="node3" aria-label="Disable jammer">⚡</button>
+
+   <div class="overlay" id="intro">
+    <div class="modal">
+     <h2>SIGNAL JAMMER</h2>
+     <p>Enemy jammers are interfering with your communication channel. Find and disable them before your signal is lost!</p>
+     <button class="btn primary" id="start">START MISSION</button>
+    </div>
+   </div>
+   <div class="overlay hidden" id="result">
+    <div class="modal">
+     <h2 id="resultTitle">MISSION COMPLETE</h2>
+     <p id="resultText"></p>
+     <button class="btn primary" id="next">CONTINUE</button>
+     <button class="btn" id="restart">RESTART</button>
+    </div>
+   </div>
+  </div>
+
+  <div id="message">Ready to defend your channel.</div>
+  <div class="integrity">
+   <div class="bar-label"><span>SIGNAL INTEGRITY</span><b id="healthText">100%</b></div>
+   <div class="bar"><div id="health"></div></div>
+  </div>
+  <div class="controls">
+   <button class="btn primary" id="scan">SCAN RADAR</button>
+   <button class="btn" id="pause" disabled>PAUSE</button>
+  </div>
+  <div class="instructions">
+   <b>MISSION INSTRUCTIONS</b><br>
+   1. Press START MISSION to begin.<br>
+   2. Press SCAN RADAR to reveal enemy jammer locations.<br>
+   3. Click the ⚡ jammer icons to disable them.<br>
+   4. Protect your signal integrity and complete each level.<br>
+   <b>MISSION OBJECTIVE:</b> Keep the communication channel alive!
+  </div>
+ </section>
+</main>
+<footer>G0465 // CYBER-TECH GAME PROJECT // SIGNAL DEFENSE PROTOCOL</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let score=0,level=1,time=45,health=100;
+let active=false,paused=false,interval=null,spawnInterval=null;
+let jammers=[],revealed=false;
+let best=Number(localStorage.getItem('jammerBest')||0);
+$('best').textContent=best;
+
+function update(){
+ $('score').textContent=score;
+ $('level').textContent=level;
+ $('time').textContent=time;
+ $('health').style.width=health+'%';
+ $('healthText').textContent=health+'%';
+ $('best').textContent=best;
+}
+
+function hideNodes(){
+ for(let i=0;i<4;i++) $('node'+i).classList.add('hidden');
+}
+function spawn(){
+ if(!active||paused)return;
+ const count=Math.min(2+Math.floor(level/2),4);
+ jammers=[];
+ hideNodes();
+ const available=[0,1,2,3].sort(()=>Math.random()-.5);
+ for(let i=0;i<count;i++){
+  const n=available[i];
+  jammers.push(n);
+  const node=$('node'+n);
+  node.classList.remove('hidden');
+  node.style.display='grid';
+  node.style.opacity='1';
+  node.disabled=false;
+ }
+ revealed=false;
+ $('message').textContent='Interference detected! Scan the radar.';
+ $('status').textContent='● THREAT DETECTED';
+}
+
+function scan(){
+ if(!active||paused)return;
+ revealed=true;
+ jammers.forEach(n=>{
+  $('node'+n).style.opacity='1';
+  $('node'+n).style.filter='drop-shadow(0 0 14px #ff3864)';
+ });
+ $('message').textContent='Radar scan complete! Click all red jammer nodes!';
+}
+
+function hit(n){
+ if(!active||paused||!jammers.includes(n))return;
+ jammers=jammers.filter(x=>x!==n);
+ $('node'+n).classList.add('hidden');
+ score+=100;
+ health=Math.min(100,health+3);
+ $('message').textContent='Jammer neutralized! +100 points';
+ update();
+ if(jammers.length===0){
+  score+=50*level;
+  health=Math.min(100,health+8);
+  $('message').textContent='Channel secured! Bonus points awarded.';
+  $('status').textContent='● CHANNEL SECURE';
+  clearInterval(spawnInterval);
+  setTimeout(()=>{
+   if(active&&!paused)spawn();
+  },1200);
+ }
+}
+
+function finish(won){
+ active=false;paused=false;
+ clearInterval(interval);clearInterval(spawnInterval);
+ hideNodes();
+ $('pause').disabled=true;
+ if(score>best){
+  best=score;
+  localStorage.setItem('jammerBest',best);
+ }
+ $('resultTitle').textContent=won?'MISSION COMPLETE':'SIGNAL LOST';
+ $('resultText').textContent=won?
+  'Excellent defense! You protected the communication channel. Score: '+score:
+  'The enemy interference destroyed your signal. Final score: '+score;
+ $('next').classList.toggle('hidden',!won);
+ $('result').classList.remove('hidden');
+ $('status').textContent=won?'● MISSION SUCCESS':'● SYSTEM FAILURE';
+ update();
+}
+
+function start(){
+ clearInterval(interval);clearInterval(spawnInterval);
+ score=0;level=1;time=45;health=100;
+ active=true;paused=false;
+ $('intro').classList.add('hidden');
+ $('result').classList.add('hidden');
+ $('pause').disabled=false;
+ $('pause').textContent='PAUSE';
+ $('status').textContent='● ACTIVE DEFENSE';
+ update();
+ spawn();
+ interval=setInterval(()=>{
+  if(!active||paused)return;
+  time--;
+  health=Math.max(0,health-0.45);
+  if(time<=0||health<=0){
+   finish(false);
+  }
+  update();
+ },1000);
+}
+
+function nextLevel(){
+ level++;
+ time=45;
+ health=Math.min(100,health+12);
+ $('result').classList.add('hidden');
+ active=true;paused=false;
+ $('pause').disabled=false;
+ $('status').textContent='● ACTIVE DEFENSE';
+ update();
+ spawn();
+}
+
+$('start').addEventListener('click',start);
+$('restart').addEventListener('click',start);
+$('next').addEventListener('click',nextLevel);
+$('scan').addEventListener('click',scan);
+$('pause').addEventListener('click',()=>{
+ if(!active)return;
+ paused=!paused;
+ $('pause').textContent=paused?'RESUME':'PAUSE';
+ $('status').textContent=paused?'● PAUSED':'● ACTIVE DEFENSE';
+ $('message').textContent=paused?'Mission paused.':'Mission resumed.';
+});
+for(let i=0;i<4;i++){
+ $('node'+i).addEventListener('click',()=>hit(i));
+}
+update();
+</script>
+</body>
+</html>
